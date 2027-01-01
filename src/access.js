@@ -42,12 +42,14 @@ export function createAccess({ app, authority, fetch = (...a) => globalThis.fetc
   let renewal = null // { sub, from, token }, token a promise
   let renewedTo = null
   async function renew(sub, from, refresh) {
-    if (!renewal || renewal.sub !== sub) renewal = { sub, from, token: Promise.resolve().then(refresh) }
+    if (!renewal || renewal.sub !== sub) {
+      renewal = { sub, from, token: Promise.resolve().then(refresh) }
+      renewal.token.then((t) => { if (t !== from) renewedTo = t }, () => {}) // also when it's too late for this check
+    }
     const mine = renewal
     try {
       const token = await within(RENEWING, mine.token)
       if (token === mine.from) return null // the apps' own renewals keep the old one when they fail
-      renewedTo = token
       const next = read(token)
       return next.sub === sub ? next.list : null // someone else signed in meanwhile
     } catch {

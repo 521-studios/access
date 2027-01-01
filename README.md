@@ -10,23 +10,24 @@ npm install 'git+https://github.com/521-studios/access.git#<commit>'
 import { createAccess, ClosedPage } from '@521studios/access'
 import '@521studios/access/style.css'
 
-const access = createAccess({ app: 'monster-lab', authority: config.authority })
+const access = createAccess({ app: 'monster-lab', authority: config.authority }) // once, outside any component
 
-const [seen, setSeen] = useState(access.checking)
 const sub = user?.profile.sub
-useEffect(() => setSeen(access.checking), [sub]) // someone else: nothing is known yet
+const [answer, setAnswer] = useState({})
+const [tries, setTries] = useState(0)
+const seen = answer.seen && answer.sub === sub ? answer.seen : access.checking // never someone else's
 useEffect(() => {
   if (user === undefined) return // still finding out who is signed in
   let alive = true
-  access.check({ token: user?.access_token, refresh }).then((s) => alive && setSeen(s))
+  access.check({ token: user?.access_token, refresh }).then((s) => alive && setAnswer({ sub, seen: s }))
   return () => { alive = false } // a late answer is for another token
 }, [user, tries])
 
 if (seen.state !== 'open' && !wasOpen)
-  return <ClosedPage seen={seen} email={email} onSignIn={login} onSwitch={switchAccount} onRetry={() => { setSeen(access.checking); setTries(tries + 1) }} />
+  return <ClosedPage seen={seen} email={email} onSignIn={login} onSwitch={switchAccount} onRetry={() => { setAnswer({}); setTries(tries + 1) }} />
 ```
 
-`wasOpen` is yours: once this person has seen the app open, don't swap their page for this one, because it may hold unsaved work. Your API's refusal tells them instead (`isNotOpen`, below).
+`wasOpen` is yours, kept for each `sub`: once this person has seen the app open, don't swap their page for this one, because it may hold unsaved work. Your API's refusal tells them instead (`isNotOpen`, below).
 
 **`access.check({ token, refresh })`** never throws. Leave `token` out when nobody is signed in.
 - `refresh` must really renew, under your cross-tab lock (a refresh token works once), and resolve to the new access token. If it fails, it should reject. Getting the old token back counts as failed too, and so does taking over 15 seconds.
@@ -41,12 +42,12 @@ if (seen.state !== 'open' && !wasOpen)
 
 **`access.openToAll()`** resolves to true, false, or null when nobody can say. It's for the line beside an invite, and works signed in too.
 
-**`isNotOpen(status, body)`** knows your own API's `403 {"error": "not_open"}`. Show `<ClosedNotice app onCopy />` above the person's work then.
+**`isNotOpen(status, body)`** knows your own API's `403 {"error": "not_open"}`. Show `<ClosedNotice app="monster-lab" unsaved={() => text} />` above the person's work then. Its button copies that text and says whether it worked.
 
 **`<ClosedPage>`** goes under your own band. While `seen.state` is `checking` it's empty, and says "Checking…" after a second. It also takes:
 - `onSignUp`, for Create account. A button whose handler is missing isn't shown.
 - `invite`: `signed-out` when they aren't signed in. `bad`, `refused` or `failed` only for someone signed in whom `check` says doesn't have the app. Someone who has it sees your app's own message.
-- `needsAccount`: using the app without an account is closed. It counts only while the app is open.
+- `needsAccount`: using the app without an account is closed. It counts only while `seen.state` is `open`, so show the page for that case too.
 - `line`: one more line under the others.
 - `children`: a box beside it, for work saved in this browser.
 

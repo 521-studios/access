@@ -8,4 +8,5 @@
 .access-buttons button, .access-notice button { min-height: 44px; padding: .5rem 1rem; border: 1px solid currentColor; border-radius: .4rem; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .access-buttons button.access-main { border-color: #f79639; background: #f79639; color: #171717; font-weight: 600; }
 .access-notice { padding: .5rem .75rem; margin: .5rem 0; border-left: 3px solid #fca5a5; background: #2e2020; color: #fecaca; }
+.access-notice [role=status]:empty { margin: 0; }
 @media (min-width: 900px) { .access-closed:has(> :nth-child(2)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }

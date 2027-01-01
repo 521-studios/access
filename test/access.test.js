@@ -73,6 +73,37 @@ test("two people in turn never get each other's answer", async () => {
   assert.equal((await first).state, 'unknown')
 })
 
+test("one person's late renewal leaves the other's alone", async () => {
+  const a = make()
+  const land = {}
+  let n = 0
+  const check = (sub) => a.check({ token: token({ sub, apps: [] }), refresh: () => new Promise((r) => { n++; land[sub] = r }) })
+  const one = check('1')
+  const two = check('2')
+  await new Promise(setImmediate)
+  land[1](token({ sub: '1', apps: [], iat: 1 }))
+  await one
+  const again = check('2')
+  land[2](token({ sub: '2', apps: ['monster-lab'] }))
+  assert.equal((await two).state, 'open')
+  assert.equal((await again).state, 'open')
+  assert.equal(n, 2)
+})
+
+test('a renewal that lands too late still isn\'t repeated', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const a = make()
+  const next = token({ sub: '1', apps: [], iat: 1 })
+  let land
+  const late = a.check({ token: token({ sub: '1', apps: [] }), refresh: () => new Promise((r) => { land = r }) })
+  await new Promise(setImmediate)
+  t.mock.timers.tick(15_000)
+  assert.equal((await late).state, 'unknown')
+  land(next)
+  await new Promise(setImmediate)
+  assert.equal((await a.check({ token: next, refresh: () => assert.fail('renewed again') })).state, 'closed')
+})
+
 test('after a renewal fails, the next check tries again', async () => {
   const a = make()
   const t = token({ sub: '1', apps: [] })
@@ -89,6 +120,7 @@ test('a renewal that hands back the old token failed, unless that token is brand
   assert.equal((await check(at - 60)).state, 'unknown')
   assert.equal((await check(at - 10)).state, 'unknown')
   assert.equal((await check(at - 9)).state, 'closed')
+  assert.equal((await check(at + 60)).state, 'unknown', 'a clock that is behind')
 })
 
 test('a file that never comes is unknown', async (t) => {

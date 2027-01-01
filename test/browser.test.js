@@ -19,7 +19,9 @@ test('the page takes focus and the tab, moves with its heading, and gives the ta
   await draw(page('closed'))
   assert.equal(document.activeElement.tagName, 'H1')
   assert.equal(document.title, "Monster Lab isn't open yet")
-  document.activeElement.blur()
+  document.querySelector('button').focus()
+  await draw(page('closed', { email: 'late@example.com' }))
+  assert.equal(document.activeElement.tagName, 'BUTTON', "drawing the same page again leaves the focus alone")
   await draw(page('unknown'))
   assert.equal(document.activeElement.tagName, 'H1')
   assert.equal(document.title, "Couldn't check whether Monster Lab is open")
@@ -28,11 +30,22 @@ test('the page takes focus and the tab, moves with its heading, and gives the ta
 })
 
 test('each button does its own thing', async () => {
-  for (const el of [page('closed', { invite: 'signed-out' }), page('closed', { invite: 'refused' }), page('unknown'), h(ClosedNotice, { app: 'monster-lab', onCopy: () => pressed.push('onCopy') })]) {
+  for (const el of [page('closed', { invite: 'signed-out' }), page('closed', { invite: 'refused' }), page('unknown')]) {
     await draw(el)
     for (const b of document.querySelectorAll('button')) b.click()
   }
-  assert.deepEqual(pressed, ['onSignIn', 'onSignUp', 'onSwitch', 'onRetry', 'onCopy'])
+  assert.deepEqual(pressed, ['onSignIn', 'onSignUp', 'onSwitch', 'onRetry'])
+})
+
+test('the notice says what became of the copy', async () => {
+  const clip = []
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { clipboard: { writeText: async (t) => { if (t === 'refused') throw new Error(); clip.push(t) } } } })
+  for (const [text, says] of [['my words', 'Copied.'], [' ', "There's no typed text on this page."], ['refused', "Couldn't copy. Select the text and copy it yourself."]]) {
+    await draw(h(ClosedNotice, { app: 'monster-lab', unsaved: () => text }))
+    await act(async () => document.querySelector('button').click())
+    assert.equal(document.querySelector('[role=status]').textContent, says)
+  }
+  assert.deepEqual(clip, ['my words'])
 })
 
 test('"Checking…" comes only after a second, each time', async (t) => {

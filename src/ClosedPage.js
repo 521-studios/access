@@ -58,10 +58,24 @@ export function ClosedPage({ seen, email, invite, needsAccount, line, onSignIn, 
     children)
 }
 
-// Above someone's work, when their app closes while they're in it. onCopy copies what's unsaved.
-export function ClosedNotice({ app, onCopy }) {
+const COPIED = { yes: 'Copied.', none: "There's no typed text on this page.", no: "Couldn't copy. Select the text and copy it yourself." }
+
+// Above someone's work, when their app closes while they're in it. unsaved gives the text that isn't saved.
+export function ClosedNotice({ app, unsaved }) {
+  const [copied, setCopied] = useState(null)
+  const copy = async () => {
+    setCopied(null)
+    try {
+      const text = unsaved()
+      if (text.trim()) await navigator.clipboard.writeText(text)
+      setCopied(text.trim() ? 'yes' : 'none')
+    } catch {
+      setCopied('no')
+    }
+  }
   return h('div', { role: 'alert', className: 'access-notice' },
     h('strong', null, `${NAMES[app] ?? app} has been closed for now, so your last change wasn't saved.`),
     h('p', null, "It's still on this page. Copy it before you leave or reload, or it's lost."),
-    h('button', { type: 'button', onClick: () => onCopy() }, 'Copy unsaved text'))
+    h('button', { type: 'button', onClick: copy }, 'Copy unsaved text'),
+    h('p', { role: 'status' }, COPIED[copied]))
 }

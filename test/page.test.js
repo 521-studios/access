@@ -18,6 +18,7 @@ for (const [what, o, heading, buttons] of [
   ["couldn't check", { seen: { app: 'party-treasure', state: 'unknown' } }, "Couldn't check whether Party Treasure is open", ['*Try again']],
   ["couldn't check, signed in", { ...me, seen: { app: 'party-treasure', state: 'unknown' } }, "Couldn't check whether Party Treasure is open", ['*Try again']],
   ['invited, signed out', { invite: 'signed-out' }, "You're invited to Party Treasure", ['*Sign in', 'Create account']],
+  ['invited, signed out, before the check is done', { invite: 'signed-out', seen: { app: 'party-treasure', state: 'checking' } }, "You're invited to Party Treasure", ['*Sign in', 'Create account']],
   ['a bad invite', { ...me, invite: 'bad' }, "This invite doesn't work any more", ['Use a different account']],
   ['a refused invite', { ...me, invite: 'refused' }, "Party Treasure can't take new people by invite right now", ['Use a different account']],
   ['a failed invite', { ...me, invite: 'failed' }, "Couldn't let you in just now", ['*Try again']],
@@ -53,5 +54,5 @@ test("the app's own line and its saved-work box are shown", () => {
 })
 
 test("the notice over someone's work", () => {
-  assert.match(renderToStaticMarkup(h(ClosedNotice, { app: 'monster-lab', onCopy() {} })), /role="alert".*Monster Lab has been closed for now.*Copy unsaved text/)
+  assert.match(renderToStaticMarkup(h(ClosedNotice, { app: 'monster-lab', unsaved: () => '' })), /role="alert".*Monster Lab has been closed for now.*Copy unsaved text/)
 })
