@@ -1,0 +1,17 @@
+{
+  "name": "@521studios/access",
+  "version": "0.1.0",
+  "description": "What a person can see in the 521 Studios apps, and the \"isn't open yet\" page",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js",
+    "./style.css": "./src/access.css",
+    "./package.json": "./package.json"
+  },
+  "files": ["src"],
+  "scripts": { "test": "node --test" },
+  "peerDependencies": { "react": ">=18" },
+  "devDependencies": { "react": "^18.3.1", "react-dom": "^18.3.1" },
+  "engines": { "node": ">=20" }
+}
