@@ -21,6 +21,7 @@ for (const [what, o, heading, buttons] of [
   ['a bad invite', { ...me, invite: 'bad' }, "This invite doesn't work any more", ['Use a different account']],
   ['a refused invite', { ...me, invite: 'refused' }, "Party Treasure can't take new people by invite right now", ['Use a different account']],
   ['a failed invite', { ...me, invite: 'failed' }, "Couldn't let you in just now", ['*Try again']],
+  ['couldn\'t check, and no-account looks closed', { needsAccount: true, seen: { app: 'party-treasure', state: 'unknown' } }, "Couldn't check whether Party Treasure is open", ['*Try again']],
   ['needs an account', { needsAccount: true, seen: { app: 'party-treasure', state: 'open' } }, 'Party Treasure needs an account now', ['*Create account', 'Sign in']],
 ]) {
   test(what, () => {
@@ -36,9 +37,13 @@ test('an address is shown only to its owner, and marked so a problem report leav
 })
 
 test("while checking, nothing says it's closed", () => {
-  const p = show({ seen: { app: 'party-treasure', state: 'checking' } })
+  const p = show({ needsAccount: true, seen: { app: 'party-treasure', state: 'checking' } })
   assert.equal(p.heading, undefined)
   assert.doesNotMatch(p.html, /open/)
+})
+
+test('a button the app has no handler for is left out', () => {
+  assert.deepEqual(show({ invite: 'signed-out', onSignUp: undefined }).buttons, ['*Sign in'])
 })
 
 test("the app's own line and its saved-work box are shown", () => {

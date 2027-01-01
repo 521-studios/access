@@ -13,24 +13,40 @@ import '@521studios/access/style.css'
 const access = createAccess({ app: 'monster-lab', authority: config.authority })
 
 const [seen, setSeen] = useState(access.checking)
-// Once you know who is signed in, and again when that changes:
-access.check({ token, refresh }).then(setSeen) // signed out: access.check()
+const sub = user?.profile.sub
+useEffect(() => setSeen(access.checking), [sub]) // someone else: nothing is known yet
+useEffect(() => {
+  if (user === undefined) return // still finding out who is signed in
+  let alive = true
+  access.check({ token: user?.access_token, refresh }).then((s) => alive && setSeen(s))
+  return () => { alive = false } // a late answer is for another token
+}, [user, tries])
 
-if (seen.state !== 'open')
-  return <ClosedPage seen={seen} email={email} onSignIn={login} onSwitch={switchAccount} onRetry={recheck} />
+if (seen.state !== 'open' && !wasOpen)
+  return <ClosedPage seen={seen} email={email} onSignIn={login} onSwitch={switchAccount} onRetry={() => { setSeen(access.checking); setTries(tries + 1) }} />
 ```
 
-- **`check`** never throws. `token` is the access token. `refresh` renews it and resolves to the new one: it's called once, when the app isn't in the list, because the list may have changed since. Leave it out while acting as someone: the token alone decides then. A renewal that takes over 15 seconds counts as failed.
-- **`seen.state`** is `checking`, `open`, `closed` or `unknown`. Unknown is never closed: the page says it couldn't check. If a check of your own fails after this one, pass `seen={{ ...seen, state: 'unknown' }}`.
-- **`seen.can(name)`** is for menus, links and features. A name is an app (`party-treasure`, `account`, `admin`) or a feature (`monster-lab/community`). A feature counts only while its app does. It answers false until something is known.
-- **`openToAll()`** resolves to true, false, or null when nobody can say. It's for the line beside an invite, and works signed in too.
-- **`isNotOpen(status, body)`** knows your own API's `403 {"error": "not_open"}`. Show `<ClosedNotice app onCopy />` above the person's work then, and don't replace their page.
+`wasOpen` is yours: once this person has seen the app open, don't swap their page for this one, because it may hold unsaved work. Your API's refusal tells them instead (`isNotOpen`, below).
 
-`<ClosedPage>` goes under your own band. While `seen.state` is `checking` it's empty, and says "Checking…" after a second. It also takes:
+**`access.check({ token, refresh })`** never throws. Leave `token` out when nobody is signed in.
+- `refresh` must really renew, under your cross-tab lock (a refresh token works once), and resolve to the new access token. If it fails, it should reject. Getting the old token back counts as failed too, and so does taking over 15 seconds.
+- It's called only when the app isn't in the list, because the list may have changed since. It's safe to check again on every token change: a token that a renewal just gave isn't renewed again.
+- Leave `refresh` out while acting as someone. The token alone decides then.
+- After an accepted invite, renew first, then check the new token.
 
+**`seen`**
+- `seen.state` is `checking`, `open`, `closed` or `unknown`. Unknown is never closed: the page says it couldn't check. If a check of your own fails after this one, pass `seen={{ ...seen, state: 'unknown' }}`.
+- `seen.can(name)` is for menus, links and features. A name is an app (`party-treasure`, `account`, `admin`) or a feature (`monster-lab/community`). A feature counts only while its app does. It answers false until something is known, for your own app too, so always show that one yourself, and "Your account".
+- `seen.signedIn` says whether the answer is for someone signed in.
+
+**`access.openToAll()`** resolves to true, false, or null when nobody can say. It's for the line beside an invite, and works signed in too.
+
+**`isNotOpen(status, body)`** knows your own API's `403 {"error": "not_open"}`. Show `<ClosedNotice app onCopy />` above the person's work then.
+
+**`<ClosedPage>`** goes under your own band. While `seen.state` is `checking` it's empty, and says "Checking…" after a second. It also takes:
 - `onSignUp`, for Create account. A button whose handler is missing isn't shown.
-- `invite`: `signed-out`, `bad`, `refused` or `failed`. An invite comes before the closed page, so handle it before `check`.
-- `needsAccount`: the app is open, but using it without an account isn't.
+- `invite`: `signed-out` when they aren't signed in. `bad`, `refused` or `failed` only for someone signed in whom `check` says doesn't have the app. Someone who has it sees your app's own message.
+- `needsAccount`: using the app without an account is closed. It counts only while the app is open.
 - `line`: one more line under the others.
 - `children`: a box beside it, for work saved in this browser.
 

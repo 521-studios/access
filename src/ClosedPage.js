@@ -18,7 +18,7 @@ function page({ name, seen, email, invite, needsAccount }) {
   if (invite === 'failed') return ["Couldn't let you in just now", ['Your invite is still good.'], ['retry']]
   if (invite === 'refused') return [`${name} can't take new people by invite right now`, ['Tell the person who invited you.', [...as(email), '.']], other]
   if (invite === 'bad') return ["This invite doesn't work any more", ['Ask the person who sent it for a new link.', [...as(email), `, and ${name} isn't open to your account yet.`]], other]
-  if (needsAccount) return [`${name} needs an account now`, ['Sign in, or create an account, to go on.'], ['signUp', 'signIn']]
+  if (needsAccount && seen.state === 'open') return [`${name} needs an account now`, ['Sign in, or create an account, to go on.'], ['signUp', 'signIn']]
   if (seen.state === 'unknown') return [`Couldn't check whether ${name} is open`, ['This is a problem at our end or with your connection.'], ['retry']]
   if (seen.signedIn) return [`${name} isn't open to your account yet`, [[...as(email), '.'], 'If someone invited you, open the link they sent you.'], other]
   return [`${name} isn't open yet`, ['Already have access? Sign in.'], ['signIn']]
@@ -27,7 +27,7 @@ function page({ name, seen, email, invite, needsAccount }) {
 const LABELS = { signIn: 'Sign in', signUp: 'Create account', switch: 'Use a different account', retry: 'Try again' }
 
 export function ClosedPage({ seen, email, invite, needsAccount, line, onSignIn, onSignUp, onSwitch, onRetry, children }) {
-  const checking = seen.state === 'checking' && !invite && !needsAccount
+  const checking = seen.state === 'checking' && !invite
   const [slow, setSlow] = useState(false)
   const heading = useRef(null)
   const name = NAMES[seen.app] ?? seen.app

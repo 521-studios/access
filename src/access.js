@@ -4,17 +4,27 @@
 
 const DAY = 24 * 60 * 60 * 1000
 const KEY = '521.access.public'
+const FRESH = 10 // seconds: a token this new has today's list, and the apps don't renew one under 5 s old
 const RENEWING = 15_000 // longer than an app waits for a redirect while it holds its refresh lock
 const isList = (v) => Array.isArray(v) && v.every((n) => typeof n === 'string')
 
-// The list in a token, [] if it has none, or null if it can't be read.
-function listIn(token) {
+// Whose token it is, when it was made, and their list: [] if it has none, null if it can't be read.
+function read(token) {
   try {
-    const body = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))
-    if (body.apps === undefined) return []
-    return isList(body.apps) ? body.apps : null
+    const { sub, iat, apps = [] } = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))
+    return { sub, iat, list: isList(apps) ? apps : null }
   } catch {
-    return null
+    return { list: null }
+  }
+}
+
+// What p gives, or a failure after ms.
+async function within(ms, p) {
+  let timer
+  try {
+    return await Promise.race([p, new Promise((_, no) => { timer = setTimeout(no, ms, new Error('took too long')) })])
+  } finally {
+    clearTimeout(timer)
   }
 }
 
@@ -27,12 +37,31 @@ const answer = (app, state, list, signedIn = false) => {
 export function createAccess({ app, authority, fetch = (...a) => globalThis.fetch(...a), storage, now = Date.now }) {
   const store = () => storage ?? globalThis.localStorage // reading it can throw, so only inside a try
 
+  // An app checks again whenever its token changes, and a renewal changes it. So checks for one
+  // person share a renewal, and the token it gave isn't renewed again.
+  let renewal = null // { sub, from, token }, token a promise
+  let renewedTo = null
+  async function renew(sub, from, refresh) {
+    if (!renewal || renewal.sub !== sub) renewal = { sub, from, token: Promise.resolve().then(refresh) }
+    const mine = renewal
+    try {
+      const token = await within(RENEWING, mine.token)
+      if (token === mine.from) return null // the apps' own renewals keep the old one when they fail
+      renewedTo = token
+      const next = read(token)
+      return next.sub === sub ? next.list : null // someone else signed in meanwhile
+    } catch {
+      return null
+    } finally {
+      if (renewal === mine) renewal = null
+    }
+  }
+
   // What's open to everyone, or null if nobody can say.
   async function publicList() {
     try {
-      const res = await fetch(`${authority}/apps.json`, { credentials: 'omit', signal: AbortSignal.timeout(8000) })
-      const { apps } = res.status === 200 ? await res.json() : {}
-      if (!isList(apps)) throw new Error(`apps.json answered ${res.status}`)
+      const apps = await within(8000, fetch(`${authority}/apps.json`, { credentials: 'omit' }).then(async (res) => (res.status === 200 ? (await res.json()).apps : null)))
+      if (!isList(apps)) throw new Error('no list')
       try {
         store().setItem(KEY, JSON.stringify({ authority, apps, at: now() }))
       } catch {
@@ -62,16 +91,10 @@ export function createAccess({ app, authority, fetch = (...a) => globalThis.fetc
         const list = await publicList()
         return answer(app, !list ? 'unknown' : list.includes(app) ? 'open' : 'closed', list ?? [])
       }
-      const list = listIn(token)
+      const { sub, iat, list } = read(token)
       if (list?.includes(app)) return answer(app, 'open', list, true)
-      let renewed = refresh ? null : list
-      let timer
-      try {
-        if (refresh) renewed = listIn(await Promise.race([refresh(), new Promise((_, no) => { timer = setTimeout(no, RENEWING) })]))
-      } catch {
-        // can't tell
-      }
-      clearTimeout(timer)
+      const current = !refresh || token === renewedTo || Math.abs(now() / 1000 - iat) < FRESH
+      const renewed = current ? list : await renew(sub, token, refresh)
       return answer(app, !renewed ? 'unknown' : renewed.includes(app) ? 'open' : 'closed', renewed ?? list ?? [], true)
     },
 

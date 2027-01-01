@@ -45,11 +45,71 @@ test('signed in with no way to renew, the token alone decides', async () => {
   assert.equal((await make().check({ token: 'not a token' })).state, 'unknown')
 })
 
+test("a renewal that makes the app check again doesn't loop", async () => {
+  let n = 0
+  const states = []
+  const a = make()
+  const again = []
+  const check = (t) => a.check({ token: t, refresh }).then((s) => states.push(s.state))
+  async function refresh() {
+    const next = token({ sub: '1', apps: [], iat: ++n })
+    again.push(check(next)) // the app's "user changed" event, before this resolves
+    return next
+  }
+  await check(token({ sub: '1', apps: [] }))
+  await Promise.all(again)
+  await check(token({ sub: '1', apps: [], iat: n }))
+  assert.equal(n, 1)
+  assert.deepEqual(states, ['closed', 'closed', 'closed'])
+})
+
+test("two people in turn never get each other's answer", async () => {
+  const a = make()
+  let land
+  const first = a.check({ token: token({ sub: '1', apps: [] }), refresh: () => new Promise((r) => { land = r }) })
+  const second = a.check({ token: token({ sub: '2', apps: [] }), refresh: async () => token({ sub: '2', apps: [], iat: 1 }) })
+  assert.equal((await second).state, 'closed')
+  land(token({ sub: '2', apps: ['monster-lab'] }))
+  assert.equal((await first).state, 'unknown')
+})
+
+test('after a renewal fails, the next check tries again', async () => {
+  const a = make()
+  const t = token({ sub: '1', apps: [] })
+  assert.equal((await a.check({ token: t, refresh: async () => { throw new Error('offline') } })).state, 'unknown')
+  assert.equal((await a.check({ token: t, refresh: async () => token({ sub: '1', apps: ['monster-lab'] }) })).state, 'open')
+})
+
+test('a renewal that hands back the old token failed, unless that token is brand new', async () => {
+  const at = 1_000_000
+  const check = (iat) => {
+    const t = token({ sub: '1', apps: [], iat })
+    return make({ now: () => at * 1000 }).check({ token: t, refresh: async () => t })
+  }
+  assert.equal((await check(at - 60)).state, 'unknown')
+  assert.equal((await check(at - 10)).state, 'unknown')
+  assert.equal((await check(at - 9)).state, 'closed')
+})
+
+test('a file that never comes is unknown', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const seen = make({ fetch: () => new Promise(() => {}) }).check()
+  t.mock.timers.tick(8000)
+  assert.equal((await seen).state, 'unknown')
+})
+
 test('a renewal that never ends is unknown', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
-  const seen = make().check({ token: token({ apps: [] }), refresh: () => new Promise(() => {}) })
-  t.mock.timers.tick(15_000)
+  const a = make()
+  const seen = a.check({ token: token({ apps: [] }), refresh: () => new Promise(() => {}) })
+  let done = false
+  seen.then(() => { done = true })
+  t.mock.timers.tick(14_999)
+  await new Promise(setImmediate)
+  assert.equal(done, false)
+  t.mock.timers.tick(1)
   assert.equal((await seen).state, 'unknown')
+  assert.equal((await a.check({ token: token({ apps: [] }), refresh: async () => token(open) })).state, 'open', 'and trying again starts afresh')
 })
 
 test('seen says whether someone is signed in', async () => {
@@ -70,7 +130,7 @@ test('signed out, apps.json decides', async () => {
 })
 
 test('signed out, anything but a good 200 is unknown, never closed', async () => {
-  const bad = [says(429, { apps: [] }), says(503, { apps: [] }), says(404, { apps: [] }), says(204, { apps: [] }), says(200, {}), says(200, { apps: 'x' }), async () => ({ status: 200, json: async () => { throw new SyntaxError() } }), async () => { throw new TypeError('offline') }]
+  const bad = [says(429, { apps: [] }), says(503, { apps: [] }), says(404, { apps: [] }), says(204, { apps: [] }), says(200, {}), says(200, { apps: 'x' }), says(200, { apps: ['monster-lab', 1] }), async () => ({ status: 200, json: async () => { throw new SyntaxError() } }), async () => { throw new TypeError('offline') }]
   for (const fetch of bad) {
     const seen = await make({ fetch }).check()
     assert.equal(seen.state, 'unknown')
@@ -91,6 +151,8 @@ test('signed out, the last answer stands in for under a day, for the same sign-i
   assert.equal((await make({ ...o, authority: 'https://other.test' }).check()).state, 'unknown')
   at += 1
   assert.equal((await a.check()).state, 'unknown')
+  at -= 48 * 3600 * 1000
+  assert.equal((await a.check()).state, 'unknown', 'an answer from the future')
 })
 
 test('a browser that stores nothing still works', async () => {

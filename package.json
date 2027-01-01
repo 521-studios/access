@@ -9,9 +9,21 @@
     "./style.css": "./src/access.css",
     "./package.json": "./package.json"
   },
-  "files": ["src"],
-  "scripts": { "test": "node --test" },
-  "peerDependencies": { "react": ">=18" },
-  "devDependencies": { "react": "^18.3.1", "react-dom": "^18.3.1" },
-  "engines": { "node": ">=20" }
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "devDependencies": {
+    "jsdom": "^31.3.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "engines": {
+    "node": ">=20"
+  }
 }
