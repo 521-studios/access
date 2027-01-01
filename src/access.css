@@ -1,0 +1,12 @@
+/* Text and borders take the app's own colours, light or dark. */
+.access-closed { display: grid; gap: 2rem; align-items: start; padding: 1rem clamp(16px, 3vw, 40px) 3rem; }
+.access-closed > * { min-width: 0; }
+.access-closed h1 { font-size: 1.75rem; line-height: 1.25; margin: .75rem 0 .5rem; max-width: 30ch; }
+.access-closed h1:focus { outline: 0; }
+.access-closed p, .access-notice p { max-width: 70ch; margin: .5rem 0; overflow-wrap: anywhere; }
+.access-buttons { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1.25rem 0; }
+.access-buttons button, .access-notice button { min-height: 44px; padding: .5rem 1rem; border: 1px solid currentColor; border-radius: .4rem; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.access-buttons button.access-main { border-color: #f79639; background: #f79639; color: #171717; font-weight: 600; }
+.access-notice { padding: .5rem .75rem; margin: .5rem 0; border-left: 3px solid #fca5a5; background: #2e2020; color: #fecaca; }
+.access-notice [role=status]:empty { margin: 0; }
+@media (min-width: 900px) { .access-closed:has(> :nth-child(2)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
