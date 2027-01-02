@@ -56,3 +56,26 @@ if (seen.state !== 'open' && !wasOpen)
 This decides only what a page shows. Each API checks the token itself.
 
 `npm test` runs the tests.
+
+## The shared header
+
+```jsx
+import { BrandBand } from '@521studios/access'
+
+<BrandBand app="monster-lab" authority={config.authority} clientId={config.clientId} seen={seen}
+  user={user && { email, picture: user.profile.picture }} acting={acting} report={<ReportButton … />}
+  onSignIn={signIn} onSignOut={signOut} />
+```
+
+It's the orange bar: the app's name and the app menu, then who is signed in. It never signs anyone in, sends anyone anywhere by itself, or asks a server anything.
+
+- **`user`**: `undefined` until you know, and then nothing shows on the right. `null` is signed out: "Sign in", if you pass `onSignIn`. Otherwise `{ email, picture }`. `picture` is the ID token's, as it is. The first letter shows when it's missing or won't load. An email you don't have yet can come later.
+- **`acting`**: `{ sub, email }` while an admin acts as someone. `user` stays the admin.
+- **`seen`**: what `access.check()` gave. The app menu lists the apps this person can see, your own always, and Admin for admins. Before there's an answer, pass `access.checking`.
+- **`authority`**: the other apps' addresses come from it, so staging links to staging. Without it there's no account page to link to.
+- **`rows`**: for a row that should go somewhere of its own: `{ 'lets-roll': { href, note } }`.
+- **`report`**: your Report a problem button. It shows only when someone is signed in.
+- **`children`**: anything else for the right side, before the account button.
+- **`onSignOut`**: your own sign-out. Ask about unsaved work there.
+
+`BandMenu` is the menu it uses, for your own title bar: `<BandMenu heading="h2" label="…" trigger={name}>…</BandMenu>`.
