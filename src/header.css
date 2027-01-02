@@ -1,11 +1,11 @@
 /* The 521 Studios header: one stylesheet (bd_521Studios-q0bjn), for the BrandBand component in @521studios/access.
    Modelled on Let's Roll. Names start with h5- so nothing in an app collides. SPEC.md beside this has the markup. */
 :root{--h5-bar:56px;--h5-side:18px}
-/* Light and dark: 521-architect #248. data-theme on <html> is the account's choice; without it the device decides.
-   An app whose light colors haven't passed yet puts color-scheme:dark on :root instead of these three lines. */
+/* Light and dark: 521-architect #248. data-theme on <html> is the account's choice; without it the device decides. */
 :root{color-scheme:light dark}
 :root[data-theme=dark]{color-scheme:dark}
 :root[data-theme=light]{color-scheme:light}
+@media print{html:root,html:root[data-theme]{color-scheme:light}} /* paper is white. html: it wins over an app's own :root */
 .h5{--h5-bar2:light-dark(#ece4d7,#2a2a2a);--h5-edge:light-dark(#c4b7a3,#000);--h5-ink:light-dark(#1d1206,#ececec);--h5-head:light-dark(#1d1206,#fff);--h5-mute:light-dark(#5c5043,#b3b3b3);--h5-mark2:light-dark(#9a4a00,#f79639);--h5-line:light-dark(#857562,#777);--h5-pop:light-dark(#fffaf0,#1e1e1e);--h5-over:light-dark(#efe6d8,#333)}
 @media (max-width:600px){:root{--h5-bar:48px;--h5-side:12px}}
 .h5{position:sticky;top:0;z-index:30;font:400 16px/1.25 system-ui,sans-serif;letter-spacing:0;text-transform:none}
