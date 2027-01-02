@@ -6,7 +6,7 @@ const NAMES = {
   'encounter-builder': 'Encounter Builder',
   'party-treasure': 'Party Treasure',
   'monster-lab': 'Monster Lab',
-  'rules-reference': 'Rules reference',
+  'rules-reference': 'Rules Reference',
 }
 
 const as = (email) => (email ? ["You're signed in as ", h('strong', { key: 'e', 'data-report-hide': true }, email)] : ["You're signed in"])
@@ -75,7 +75,7 @@ export function ClosedNotice({ app, unsaved }) {
   }
   return h('div', { role: 'alert', className: 'access-notice' },
     h('strong', null, `${NAMES[app] ?? app} has been closed for now, so your last change wasn't saved.`),
-    h('p', null, "It's still on this page. Copy it before you leave or reload, or it's lost."),
+    h('p', null, "Copy it before you leave or reload, or it's lost."),
     h('button', { type: 'button', onClick: copy }, 'Copy unsaved text'),
     h('p', { role: 'status' }, COPIED[copied]))
 }
