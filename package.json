@@ -9,6 +9,7 @@
     "./style.css": "./src/access.css",
     "./header.css": "./src/header.css",
     "./colors.css": "./src/colors.css",
+    "./theme-head": "./src/theme-head.js",
     "./package.json": "./package.json"
   },
   "files": [

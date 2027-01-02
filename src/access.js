@@ -8,10 +8,12 @@ const FRESH = 10 // seconds: a token this new has today's list, and the apps don
 const RENEWING = 15_000 // longer than an app waits for a redirect while it holds its refresh lock
 const isList = (v) => Array.isArray(v) && v.every((n) => typeof n === 'string')
 
+export const claims = (token) => JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))
+
 // Whose token it is, when it was made, and their list: [] if it has none, null if it can't be read.
 function read(token) {
   try {
-    const { sub, iat, apps = [] } = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))
+    const { sub, iat, apps = [] } = claims(token)
     return { sub, iat, list: isList(apps) ? apps : null }
   } catch {
     return { list: null }

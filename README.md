@@ -103,3 +103,30 @@ One dark and one light set for every app, as names: `var(--card)`, `var(--fg)`, 
 - Use the names, never a hex value.
 - The names have no prefix, so look for your own `--link` or `--card` first. Whichever stylesheet comes last wins.
 - Until your light colors have 521-Design's PASS, keep `:root { color-scheme: dark }` after both. You then get the dark set.
+- Paper is white: when printing, `header.css` picks the light set for every app.
+
+## Device, dark or light
+
+People choose it once, on their account page. A cookie carries the choice to every app. An app follows it like this:
+
+1. **Wait for 521-Design's PASS on your light colors.** Until then the app is dark whatever anyone chose: keep `:root { color-scheme: dark }` after `header.css`, and do none of the steps below.
+2. **Before anything is drawn.** In each Vite config:
+   ```js
+   import { themeHead } from '@521studios/access/theme-head'
+   export default defineConfig({ plugins: [react(), themeHead] })
+   ```
+   It writes a small script at the top of `<head>`, which sets `data-theme` on `<html>`. A page without Vite puts `THEME_SCRIPT`, from the same file, in a `<script>` before any stylesheet, exactly as it is. There's nothing to set: it knows production, staging and local development by the address.
+3. **Colors.** Import `header.css`, and take out your own `color-scheme` on `:root`. Write a color of your own as `light-dark(…, …)`. `@media (prefers-color-scheme)` sees only the device, never the choice.
+4. **Once, as the app starts:** `followTheme()`. A change made in another tab then shows when this one comes to the front.
+5. **Each time auth-service gives a new ID token,** hand over the user that call gave:
+   ```js
+   userManager.signinSilent().then(takeTheme)
+   userManager.signinRedirectCallback().then(takeTheme)
+   ```
+   It returns the user, and never throws. This is how a browser that was already signed in learns of a change made elsewhere. Never give it a stored user, from `getUser()` or the `userLoaded` event: that token can be older than the choice. While acting as someone else, leave it out.
+
+**Content security policy:** the script is the same in every app and environment, so allow it by its hash. Add this to `script-src`. It changes only when the script does, and a test checks it:
+
+```
+'sha256-6lG5nhT+8Z2Bj/v96EOEigfoA9BQ2rBKzMaoTXiB0Ec='
+```
