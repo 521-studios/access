@@ -148,3 +148,21 @@ test('a closed app is not in its own menu, even if the person could see it when 
   assert.ok(rows().some((t) => t.includes('Rules Reference')))
   assert.equal($('.h5-check')?.textContent ?? '', '')
 })
+
+test('an open menu stays open while focus moves inside it, and Escape closes it wherever focus is', async () => {
+  await draw()
+  await press($('.h5-apps button'))
+  const [first, second] = document.querySelectorAll('.h5-list a')
+  await act(() => first.focus())
+  await act(() => second.focus())
+  assert.ok($('.h5-list'))
+  await act(() => second.blur())
+  await act(() => document.body.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
+  assert.equal($('.h5-list'), null)
+})
+
+test("the menu says who is being viewed even when the admin's own email isn't there yet", async () => {
+  await draw({ user: {}, acting: { sub: '7' } })
+  await press($('.h5-account button'))
+  assert.equal($('.h5-who').textContent, 'viewing as user 7')
+})

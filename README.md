@@ -77,7 +77,7 @@ It's the orange bar, with the app's name and the app menu, then who is signed in
 - **`authority`**: the other apps' addresses come from it, so staging links to staging. Without it there's no account page to link to.
 - **`rows`**: for a row that should go somewhere of its own: `{ 'lets-roll': { href, note } }`.
 - **`report`**: your Report a problem button. It shows only when someone is signed in.
-- **`children`**: anything else for the right side, before the account button.
+- **`children`**: anything else for the right side, before the account button. They show whoever is there, and before you know who it is.
 - **`title`**: your second bar. `header.css` has the classes for it: `h5-title` (and `h5-title--icons` when its actions are only icons on a phone), `h5-chip`, `h5-actions`, `h5-btn`, `h5-main`.
 - **`onSignOut`**: your own sign-out. Ask about unsaved work there.
 

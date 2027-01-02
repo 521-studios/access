@@ -1,16 +1,8 @@
 // The orange bar every app has: the app's name and the app menu on the left, who is signed in on
 // the right. It draws what the app tells it. It never signs anyone in or asks anyone anything.
 import { createElement as h, useEffect, useRef, useState } from 'react'
+import { APPS } from './apps.js'
 import { MARKS } from './marks.js'
-
-// In the order every app lists them: name, tag, and where it is under the sign-in's domain.
-const APPS = {
-  'lets-roll': ["Let's Roll", null, 'lets-roll'],
-  'encounter-builder': ['Encounter Builder', '(Alpha)', 'encounters'],
-  'party-treasure': ['Party Treasure', '(Alpha)', 'party-treasure'],
-  'monster-lab': ['Monster Lab', '(Alpha)', 'monsterlab'],
-  'rules-reference': ['Rules Reference', '(Beta)', 'display.pfsrd2'],
-}
 
 const Tag = ({ tag }) => (tag ? h('span', { className: 'h5-tag' }, tag) : null)
 
@@ -37,7 +29,7 @@ export function AccountPicture({ picture, email }) {
   const [failed, setFailed] = useState(null)
   return picture && picture !== failed
     ? h('img', { className: 'h5-pic', src: picture, alt: '', 'data-report-hide': true, onError: () => setFailed(picture) })
-    : h('span', { className: 'h5-pic', 'aria-hidden': true }, (email?.trim()[0] ?? '?').toUpperCase())
+    : h('span', { className: 'h5-pic', 'aria-hidden': true, 'data-report-hide': true }, (email?.trim()[0] ?? '?').toUpperCase())
 }
 
 // A button that opens a list. It closes on Escape (focus goes back to the button), a press
@@ -59,11 +51,11 @@ export function BandMenu({ label, trigger, heading, className = '', children }) 
     const el = root.current
     document.addEventListener('pointerdown', outside)
     el.addEventListener('focusout', left)
-    el.addEventListener('keydown', key)
+    document.addEventListener('keydown', key) // Safari doesn't focus a clicked button
     return () => {
       document.removeEventListener('pointerdown', outside)
       el.removeEventListener('focusout', left)
-      el.removeEventListener('keydown', key)
+      document.removeEventListener('keydown', key)
     }
   }, [open])
   const pick = (e) => {
@@ -103,7 +95,7 @@ function AccountRows({ authority, clientId, email, acting, onSignOut }) {
   const page = authority ? accountPage(authority.replace(/\/$/, ''), clientId) : null
   const links = page ? [['Account settings', page], ['Password and sign-in', `${page}#security`], ['API tokens', `${page}#tokens`]] : []
   return [
-    email ? h('p', { key: 'who', className: 'h5-who', 'data-report-hide': true }, email, acting ? h('span', { className: 'h5-note' }, `viewing as ${acting.email || `user ${acting.sub}`}`) : null) : null,
+    email || acting ? h('p', { key: 'who', className: 'h5-who', 'data-report-hide': true }, email, acting ? h('span', { className: 'h5-note' }, `viewing as ${acting.email || `user ${acting.sub}`}`) : null) : null,
     h('ul', { key: 'rows' },
       links.map(([name, href]) => h('li', { key: name }, h('a', { href }, name))),
       h('li', { className: links.length ? 'h5-sep' : undefined },
