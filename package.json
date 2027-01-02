@@ -8,6 +8,7 @@
     ".": "./src/index.js",
     "./style.css": "./src/access.css",
     "./header.css": "./src/header.css",
+    "./colors.css": "./src/colors.css",
     "./package.json": "./package.json"
   },
   "files": [

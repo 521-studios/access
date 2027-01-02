@@ -1,0 +1,20 @@
+/* One dark and one light set of colors for every 521 app (bd_521Studios-vdsu5): 521-Design's, approved by Devon.
+   Each value is light-dark(light, dark). header.css, which sets color-scheme, decides which one shows, and has its own colors. */
+:root {
+  --bg: light-dark(#e9e2d6, #1a1a1a);            /* the page */
+  --panel: light-dark(#f6f0e4, #222222);         /* sections, menus, boxes that open */
+  --card: light-dark(#fffaf0, #2a2a2a);          /* what you read: a stat block, a raised card */
+  --field: light-dark(#fffaf0, #1a1a1a);         /* inputs, and buttons without a fill */
+  --hover: light-dark(#e6d6b8, #3a3a3a);         /* under the pointer */
+  --chosen: light-dark(#f4ddb9, #33271a);        /* the open row in a list, with a 4px orange edge */
+  --fg: light-dark(#1d1a17, #e6e6e6);            /* text */
+  --muted: light-dark(#595146, #b5b5b5);         /* quiet text */
+  --line: light-dark(#cfc5b5, #3b3b3b);          /* lines that only divide */
+  --edge: light-dark(#7d6f5d, #808080);          /* outlines of inputs and buttons */
+  --name: light-dark(#5e0000, #e8c882);          /* names and headings */
+  --link: light-dark(#934600, #f79639);          /* links, ticks, focus rings */
+  --roll: light-dark(#0a4f9e, #7ab8f5);          /* dice you can roll, and changed numbers */
+  --error: light-dark(#8f1010, #ff9d91);
+  --good: light-dark(#1f6b35, #86d99a);
+  --fill: #f79639; --on-fill: #1d1206;           /* the main button and what's picked: the same in both */
+}
