@@ -1,6 +1,7 @@
 // The orange bar every app has: the app's name and the app menu on the left, who is signed in on
 // the right. It draws what the app tells it. It never signs anyone in or asks anyone anything.
 import { createElement as h, useEffect, useRef, useState } from 'react'
+import { MARKS } from './marks.js'
 
 // In the order every app lists them: name, tag, and where it is under the sign-in's domain.
 const APPS = {
@@ -11,32 +12,32 @@ const APPS = {
   'rules-reference': ['Rules Reference', '(Beta)', 'display.pfsrd2'],
 }
 
-const tagged = (name, tag) => [name, tag ? h('span', { key: 't', className: 'h5-tag' }, '\u00a0', tag) : null]
+const Tag = ({ tag }) => (tag ? h('span', { className: 'h5-tag' }, tag) : null)
 
-export function BrandBand({ app, authority, clientId, seen, user, acting, report, rows, onSignIn, onSignOut, children }) {
+export function BrandBand({ app, authority, clientId, seen, user, acting, closed, report, rows, title, onSignIn, onSignOut, children }) {
   const [name, tag] = APPS[app]
-  const email = user?.email
+  const shown = acting ?? user // whose view this is
   const signedOut = user === null && onSignIn ? h('button', { type: 'button', className: 'h5-signin', onClick: () => onSignIn() }, 'Sign in') : null
-  return h('div', { className: 'h5-brand' },
-    h(BandMenu, { heading: 'h1', className: 'h5-apps', trigger: tagged(name, tag) },
-      h(AppRows, { app, authority, clientId, seen, rows, admin: !acting })),
+  const bar = h('div', { className: 'h5-brand' },
+    h(BandMenu, { heading: 'h1', className: 'h5-apps', trigger: [h('img', { key: 'm', className: 'h5-mark', src: MARKS[app], alt: name }), h(Tag, { key: 't', tag })] },
+      h(AppRows, { app, authority, clientId, seen, rows, closed, admin: !acting })),
     h('div', { className: 'h5-right' },
-      user && email ? h('span', { className: 'h5-email', 'data-report-hide': true }, email) : null,
+      user && shown.email ? h('span', { className: 'h5-email', 'data-report-hide': true }, shown.email) : null,
       user ? report : null,
       children,
       user
-        ? h(BandMenu, { className: 'h5-account', label: `Account menu${email ? ` (${email})` : ''}`, trigger: h(AccountPicture, acting ? { email: acting.email } : user) },
-          h(AccountRows, { authority, clientId, email, acting, onSignOut }))
+        ? h(BandMenu, { className: 'h5-account', label: `Account menu${shown.email ? ` (${shown.email})` : ''}`, trigger: h(AccountPicture, acting ? { email: acting.email } : user) },
+          h(AccountRows, { authority, clientId, email: user.email, acting, onSignOut }))
         : signedOut))
+  return h('header', { className: 'h5' }, bar, title)
 }
 
 // The sign-in's picture (an upload or a Gravatar), or a letter when it's missing or won't load.
 export function AccountPicture({ picture, email }) {
   const [failed, setFailed] = useState(null)
-  return h('span', { className: 'h5-pic', 'aria-hidden': true },
-    picture && picture !== failed
-      ? h('img', { src: picture, alt: '', 'data-report-hide': true, onError: () => setFailed(picture) })
-      : (email?.trim()[0] ?? '?').toUpperCase())
+  return picture && picture !== failed
+    ? h('img', { className: 'h5-pic', src: picture, alt: '', 'data-report-hide': true, onError: () => setFailed(picture) })
+    : h('span', { className: 'h5-pic', 'aria-hidden': true }, (email?.trim()[0] ?? '?').toUpperCase())
 }
 
 // A button that opens a list. It closes on Escape (focus goes back to the button), a press
@@ -72,7 +73,7 @@ export function BandMenu({ label, trigger, heading, className = '', children }) 
     if (picked.tagName === 'BUTTON') button.current.focus()
   }
   const opener = h('button', { ref: button, type: 'button', className: 'h5-open', 'aria-label': label, 'aria-expanded': open, onClick: () => setOpen(!open) },
-    h('span', { className: 'h5-label' }, trigger), h('span', { className: 'h5-caret', 'aria-hidden': true }, '▼'))
+    trigger, h('span', { className: 'h5-caret', 'aria-hidden': true }, '▼'))
   return h('div', { className: `h5-menu ${className}`.trim(), ref: root },
     heading ? h(heading, null, opener) : opener,
     open ? h('div', { className: 'h5-list', onClick: pick }, children) : null)
@@ -81,13 +82,13 @@ export function BandMenu({ label, trigger, heading, className = '', children }) 
 const accountPage = (authority, clientId) => `${authority}/account?${new URLSearchParams({ client_id: clientId, return_to: window.location.href })}`
 
 // The rows are worked out once, as the menu opens, so none moves under a finger when an answer arrives.
-function AppRows({ app, authority, clientId, seen, rows, admin }) {
+function AppRows({ app, authority, clientId, seen, rows, closed, admin }) {
   const [list] = useState(() => {
     const base = authority?.replace(/\/$/, '')
     const domain = /^https:\/\/auth\.((?:staging\.)?521studios\.com)$/.exec(base)?.[1] // local development has no other apps
     const apps = Object.entries(APPS).map(([id, [name, tag, host]]) => ({ id, name, tag, href: id === app ? '/' : domain && `https://${host}.${domain}`, ...rows?.[id] }))
     return [
-      ...apps.filter((a) => a.href && (a.id === app || seen.can(a.id))),
+      ...apps.filter((a) => a.href && (a.id === app ? !closed : seen.can(a.id))),
       ...(base ? [{ id: 'account', name: 'Your account', href: accountPage(base, clientId), first: true }] : []),
       ...(base && admin && seen.can('admin') ? [{ id: 'admin', name: 'Admin', href: `${base}/admin` }] : []),
     ]
@@ -95,7 +96,7 @@ function AppRows({ app, authority, clientId, seen, rows, admin }) {
   return h('ul', null, list.map((a) => h('li', { key: a.id, className: a.first ? 'h5-sep' : undefined },
     h('a', { href: a.href, 'aria-current': a.id === app ? 'page' : undefined },
       h('span', { className: 'h5-check', 'aria-hidden': true }, a.id === app ? '✓' : ''),
-      h('span', null, tagged(a.name, a.tag), a.note ? h('span', { className: 'h5-note' }, a.note) : null)))))
+      h('span', null, a.name, ' ', h(Tag, { tag: a.tag }), a.note ? h('span', { className: 'h5-note' }, a.note) : null)))))
 }
 
 function AccountRows({ authority, clientId, email, acting, onSignOut }) {

@@ -61,21 +61,30 @@ This decides only what a page shows. Each API checks the token itself.
 
 ```jsx
 import { BrandBand } from '@521studios/access'
+import '@521studios/access/header.css'
 
 <BrandBand app="monster-lab" authority={config.authority} clientId={config.clientId} seen={seen}
   user={user && { email, picture: user.profile.picture }} acting={acting} report={<ReportButton … />}
-  onSignIn={signIn} onSignOut={signOut} />
+  onSignIn={signIn} onSignOut={signOut} title={<div className="h5-title">…</div>} />
 ```
 
-It's the orange bar: the app's name and the app menu, then who is signed in. It never signs anyone in, sends anyone anywhere by itself, or asks a server anything.
+It's the orange bar, with the app's name and the app menu, then who is signed in; and under it your own second bar. It never signs anyone in, sends anyone anywhere by itself, or asks a server anything.
 
 - **`user`**: `undefined` until you know, and then nothing shows on the right. `null` is signed out: "Sign in", if you pass `onSignIn`. Otherwise `{ email, picture }`. `picture` is the ID token's, as it is. The first letter shows when it's missing or won't load. An email you don't have yet can come later.
-- **`acting`**: `{ sub, email }` while an admin acts as someone. `user` stays the admin.
-- **`seen`**: what `access.check()` gave. The app menu lists the apps this person can see, your own always, and Admin for admins. Before there's an answer, pass `access.checking`.
+- **`acting`**: `{ sub, email }` while an admin acts as someone. `user` stays the admin. The bar shows the other person; the account menu says both.
+- **`seen`**: what `access.check()` gave. The app menu lists the apps this person can see, your own unless it's `closed`, and Admin for admins. Before there's an answer, pass `access.checking`.
+- **`closed`**: true while you show the "isn't open yet" page. Your own row goes. It isn't worked out from `seen`, because someone who has the page open when access is taken away keeps it until they reload.
 - **`authority`**: the other apps' addresses come from it, so staging links to staging. Without it there's no account page to link to.
 - **`rows`**: for a row that should go somewhere of its own: `{ 'lets-roll': { href, note } }`.
 - **`report`**: your Report a problem button. It shows only when someone is signed in.
 - **`children`**: anything else for the right side, before the account button.
+- **`title`**: your second bar. `header.css` has the classes for it: `h5-title` (and `h5-title--icons` when its actions are only icons on a phone), `h5-chip`, `h5-actions`, `h5-btn`, `h5-main`.
 - **`onSignOut`**: your own sign-out. Ask about unsaved work there.
+
+Anything that sticks below the header uses `--h5-bar`, the height of one bar: `56px`, or `48px` on a phone.
+
+Until an app's light colors are done, it puts `:root { color-scheme: dark }` after `header.css`.
+
+The name marks are 521-Design's, in `marks/`. After changing one, run `npm run marks`.
 
 `BandMenu` is the menu it uses, for your own title bar: `<BandMenu heading="h2" label="…" trigger={name}>…</BandMenu>`.

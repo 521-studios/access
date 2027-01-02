@@ -7,12 +7,14 @@
   "exports": {
     ".": "./src/index.js",
     "./style.css": "./src/access.css",
+    "./header.css": "./src/header.css",
     "./package.json": "./package.json"
   },
   "files": [
     "src"
   ],
   "scripts": {
+    "marks": "node marks.mjs",
     "test": "node --test"
   },
   "peerDependencies": {
