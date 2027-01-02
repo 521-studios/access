@@ -1,8 +1,7 @@
 /* The 521 Studios header: one stylesheet (bd_521Studios-q0bjn), for the BrandBand component in @521studios/access.
    Modelled on Let's Roll. Names start with h5- so nothing in an app collides. SPEC.md beside this has the markup. */
 :root{--h5-bar:56px;--h5-side:18px}
-/* Light and dark: 521-architect #248. data-theme on <html> is the account's choice; without it the device decides.
-   An app whose light colors haven't passed yet puts color-scheme:dark on :root instead of these three lines. */
+/* Light and dark: 521-architect #248. data-theme on <html> is the account's choice; without it the device decides. */
 :root{color-scheme:light dark}
 :root[data-theme=dark]{color-scheme:dark}
 :root[data-theme=light]{color-scheme:light}

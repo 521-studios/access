@@ -85,6 +85,17 @@ test("a new ID token's choice is written only when it differs", () => {
   assert.equal(wrote.length, 2)
 })
 
+test('a choice that auth-service already put in the cookie shows at once, and is not written again', () => {
+  for (const [before, now] of [['light', 'dark'], ['dark', 'device']]) {
+    const { head, wrote } = page(ML, `theme-production=${before}`)
+    head()
+    document.cookie = now === 'device' ? 'theme-production=; Max-Age=0' : `theme-production=${now}` // as the hidden frame's answer does
+    takeTheme(user({ theme: now }))
+    assert.equal(theme(), now === 'device' ? null : now)
+    assert.equal(wrote.length, 1)
+  }
+})
+
 test("the cookie it writes is the design's", () => {
   for (const [url, name, domain] of [[ML, 'production', '521studios.com'], [STAGING, 'staging', 'staging.521studios.com'], [LOCAL, 'local', null]]) {
     const { jar } = page(url)

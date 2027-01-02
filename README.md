@@ -117,7 +117,7 @@ People choose it once, on their account page. A cookie carries the choice to eve
    ```
    It writes a small script at the top of `<head>`, which sets `data-theme` on `<html>`. A page without Vite puts `THEME_SCRIPT`, from the same file, in a `<script>` before any stylesheet, exactly as it is. There's nothing to set: it knows production, staging and local development by the address.
 3. **Colors.** Import `header.css`, and take out your own `color-scheme` on `:root`. Write a color of your own as `light-dark(…, …)`. `@media (prefers-color-scheme)` sees only the device, never the choice.
-4. **Once, as the app starts:** `followTheme()`. A change made in another tab then shows when this one comes to the front.
+4. **Once, as the app starts:** `followTheme()`, from `@521studios/access`, as is `takeTheme` below. A change made in another tab then shows when this one comes to the front.
 5. **Each time auth-service gives a new ID token,** hand over the user that call gave:
    ```js
    userManager.signinSilent().then(takeTheme)
