@@ -11,7 +11,7 @@ export function BrandBand({ app, authority, clientId, seen, user, acting, closed
   const shown = acting ?? user // whose view this is
   const signedOut = user === null && onSignIn ? h('button', { type: 'button', className: 'h5-signin', onClick: () => onSignIn() }, 'Sign in') : null
   const bar = h('div', { className: 'h5-brand' },
-    h(BandMenu, { heading: 'h1', className: 'h5-apps', trigger: [h('img', { key: 'm', className: 'h5-mark', src: MARKS[app], alt: name }), h(Tag, { key: 't', tag })] },
+    h(BandMenu, { heading: 'h1', className: 'h5-apps', label: `${name}${tag ? ` ${tag}` : ''}, switch app`, trigger: [h('img', { key: 'm', className: 'h5-mark', src: MARKS[app], alt: name }), h(Tag, { key: 't', tag })] },
       h(AppRows, { app, authority, clientId, seen, rows, closed, admin: !acting })),
     h('div', { className: 'h5-right' },
       user && shown.email ? h('span', { className: 'h5-email', 'data-report-hide': true }, shown.email) : null,

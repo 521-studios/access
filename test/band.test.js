@@ -166,3 +166,16 @@ test("the menu says who is being viewed even when the admin's own email isn't th
   await press($('.h5-account button'))
   assert.equal($('.h5-who').textContent, 'viewing as user 7')
 })
+
+test("the app menu's button says which app this is and what it does", async () => {
+  await draw()
+  assert.equal($('.h5-apps button').getAttribute('aria-label'), 'Monster Lab (Alpha), switch app')
+  await draw({ app: 'lets-roll' })
+  assert.equal($('.h5-apps button').getAttribute('aria-label'), "Let's Roll, switch app")
+})
+
+test('every file the package offers is there', async () => {
+  const { existsSync, readFileSync } = await import('node:fs')
+  const root = new URL('../', import.meta.url)
+  for (const f of Object.values(JSON.parse(readFileSync(new URL('package.json', root))).exports)) assert.ok(existsSync(new URL(f, root)), f)
+})

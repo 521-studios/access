@@ -85,6 +85,21 @@ Anything that sticks below the header uses `--h5-bar`, the height of one bar: `5
 
 Until an app's light colors are done, it puts `:root { color-scheme: dark }` after `header.css`.
 
+The app menu's button is named `Monster Lab (Alpha), switch app`, and the account's `Account menu (ana@example.com)`. Browser tests can find them by those.
+
 The name marks are 521-Design's, in `marks/`. After changing one, run `npm run marks`.
 
 `BandMenu` is the menu it uses, for your own title bar: `<BandMenu heading="h2" label="…" trigger={name}>…</BandMenu>`.
+
+## The shared colors
+
+```js
+import '@521studios/access/header.css'
+import '@521studios/access/colors.css'
+```
+
+One dark and one light set for every app, as names: `var(--card)`, `var(--fg)`, `var(--link)`. `src/colors.css` says what each is for. It needs `header.css`, which picks the set: `data-theme="dark"` or `"light"` on `<html>`, otherwise the device's.
+
+- Use the names, never a hex value.
+- The names have no prefix, so look for your own `--link` or `--card` first. Whichever stylesheet comes last wins.
+- Until your light colors have 521-Design's PASS, keep `:root { color-scheme: dark }` after both. You then get the dark set.
