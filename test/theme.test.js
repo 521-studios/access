@@ -96,6 +96,15 @@ test('a choice that auth-service already put in the cookie shows at once, and is
   }
 })
 
+test('the cookie shows even when this computer has the wrong time, so the token looks old', () => {
+  const { head, wrote } = page(ML, 'theme-production=light')
+  head()
+  document.cookie = 'theme-production=dark' // the hidden frame's answer
+  takeTheme(user({ theme: 'dark', iat: Math.floor(Date.now() / 1000) - 3600 }))
+  assert.equal(theme(), 'dark')
+  assert.equal(wrote.length, 1)
+})
+
 test("the cookie it writes is the design's", () => {
   for (const [url, name, domain] of [[ML, 'production', '521studios.com'], [STAGING, 'staging', 'staging.521studios.com'], [LOCAL, 'local', null]]) {
     const { jar } = page(url)

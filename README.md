@@ -125,6 +125,8 @@ People choose it once, on their account page. A cookie carries the choice to eve
    ```
    It returns the user, and never throws. This is how a browser that was already signed in learns of a change made elsewhere. Never give it a stored user, from `getUser()` or the `userLoaded` event: that token can be older than the choice. While acting as someone else, leave it out.
 
+**On lets-roll.org** the cookie is `theme-local`, for that address only, and auth-service can't reach it. An app there removes it when someone signs out.
+
 **Content security policy:** the script is the same in every app and environment, so allow it by its hash. Add this to `script-src`. It changes only when the script does, and a test checks it:
 
 ```

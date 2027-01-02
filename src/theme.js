@@ -33,7 +33,7 @@ export function followTheme() {
 }
 
 // For what a sign-in or a renewal just gave: signinSilent().then(takeTheme). It takes oidc-client-ts's user and
-// returns it, and never throws. It shows the ID token's choice, and writes the cookie if that differs.
+// returns it, and never throws. If the ID token's choice isn't the cookie's, it writes the cookie. Then it shows the cookie's.
 //
 // NEVER give it a stored user, from getUser() or the userLoaded event (which apps also fire for stored ones): that
 // token can be older than the choice, and would put the old one back. So one dated over a minute from now is ignored,
@@ -42,16 +42,15 @@ export function takeTheme(user) {
   try {
     const { theme, iat, act } = claims(user.id_token)
     const isNew = Math.abs(Date.now() / 1000 - iat) < NEW
-    if (isNew && !act && ['device', 'dark', 'light'].includes(theme)) {
-      // Only when it differs: Safari keeps a cookie that a script wrote for 7 days at most.
-      if (theme !== chosen()) {
-        const env = environment()
-        const domain = DOMAINS[env] ? `; Domain=${DOMAINS[env]}` : ''
-        document.cookie = `theme-${env}=${theme === 'device' ? '' : theme}; Max-Age=${theme === 'device' ? 0 : YEAR}; Path=/; Secure; SameSite=Lax${domain}`
-      }
-      // Even when it doesn't: a sign-in in a hidden frame has auth-service write the cookie behind this page.
-      show() // from the cookie, so where cookies are blocked it stays the device's
+    // Only when it differs: Safari keeps a cookie that a script wrote for 7 days at most.
+    if (isNew && !act && ['device', 'dark', 'light'].includes(theme) && theme !== chosen()) {
+      const env = environment()
+      const domain = DOMAINS[env] ? `; Domain=${DOMAINS[env]}` : ''
+      document.cookie = `theme-${env}=${theme === 'device' ? '' : theme}; Max-Age=${theme === 'device' ? 0 : YEAR}; Path=/; Secure; SameSite=Lax${domain}`
     }
+    // Whatever the token: a sign-in in a hidden frame has auth-service write the cookie behind this page. It shows
+    // the cookie, so where cookies are blocked it stays the device's.
+    show()
   } catch {
     // a sign-in never fails over a color
   }
