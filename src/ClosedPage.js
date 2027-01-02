@@ -1,13 +1,7 @@
 // The pages a person gets in place of an app that isn't open to them. Words and looks are
 // 521-design's (page/admin-app/SPEC.md, section 1). They go under the app's own band.
 import { createElement as h, useEffect, useRef, useState } from 'react'
-
-const NAMES = {
-  'encounter-builder': 'Encounter Builder',
-  'party-treasure': 'Party Treasure',
-  'monster-lab': 'Monster Lab',
-  'rules-reference': 'Rules Reference',
-}
+import { APPS } from './apps.js'
 
 const as = (email) => (email ? ["You're signed in as ", h('strong', { key: 'e', 'data-report-hide': true }, email)] : ["You're signed in"])
 
@@ -30,7 +24,7 @@ export function ClosedPage({ seen, email, invite, needsAccount, line, onSignIn, 
   const checking = seen.state === 'checking' && !invite
   const [slow, setSlow] = useState(false)
   const heading = useRef(null)
-  const name = NAMES[seen.app] ?? seen.app
+  const name = APPS[seen.app]?.[0] ?? seen.app
   const [title, lines, buttons] = checking ? [null, [], []] : page({ name, seen, email, invite, needsAccount })
 
   useEffect(() => {
@@ -74,7 +68,7 @@ export function ClosedNotice({ app, unsaved }) {
     }
   }
   return h('div', { role: 'alert', className: 'access-notice' },
-    h('strong', null, `${NAMES[app] ?? app} has been closed for now, so your last change wasn't saved.`),
+    h('strong', null, `${APPS[app]?.[0] ?? app} has been closed for now, so your last change wasn't saved.`),
     h('p', null, "Copy it before you leave or reload, or it's lost."),
     h('button', { type: 'button', onClick: copy }, 'Copy unsaved text'),
     h('p', { role: 'status' }, COPIED[copied]))
